@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Sorpresa Navideña — Sincronizada 0:40</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #060b1c;
+      overflow: hidden;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: #ffffff;
+      overscroll-behavior: none;
+    }
+    canvas {
+      display: block;
+      touch-action: none;
+    }
+    #overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 11, 28, 0.92);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      justify-content: center;
+      align-items: center;
+      z-index: 20;
+      transition: opacity 0.7s ease;
+      padding: 20px;
+      text-align: center;
+    }
+    #startTitle {
+      font-size: clamp(1.7rem, 4.5vw, 2.5rem);
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #ffe4f0;
+      text-shadow: 0 0 22px rgba(255, 42, 133, 0.55);
+    }
+    .btn {
+      padding: 13px 32px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #ffffff;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    #startBtn {
+      background: linear-gradient(135deg, #ff2a85, #ff85b3);
+      box-shadow: 0 0 25px rgba(255, 42, 133, 0.5);
+    }
+    #startBtn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 35px rgba(255, 133, 179, 0.75);
+    }
+    #statusBar {
+      position: fixed;
+      top: 14px;
+      right: 16px;
+      z-index: 14;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+    #statusBar.visible {
+      opacity: 1;
+    }
+    #timeBadge {
+      font-size: 0.78rem;
+      letter-spacing: 0.5px;
+      color: rgba(255, 214, 232, 0.72);
+      background: rgba(255, 110, 199, 0.12);
+      border: 1px solid rgba(255, 166, 201, 0.24);
+      padding: 5px 11px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+    #audioRetryBtn {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #ffe4f0;
+      background: rgba(255, 42, 133, 0.28);
+      border: 1px solid rgba(255, 166, 201, 0.4);
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    #openBtnWrap {
+      position: fixed;
+      bottom: 13.5%;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      z-index: 15;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.9s ease, transform 0.9s ease;
+    }
+    #openBtnWrap.visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+    #openBtnWrap.hidden {
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+    }
+    #openBtn {
+      padding: 12px 34px;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: #ffffff;
+      background: linear-gradient(135deg, #ff1e7a, #ff85b3);
+      border: 1px solid rgba(255, 214, 232, 0.45);
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(255, 42, 133, 0.65);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    #openBtn:hover {
+      transform: scale(1.06);
+      box-shadow: 0 0 34px rgba(255, 133, 179, 0.9);
+    }
+
+    #revealStage {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: row;
+      justify-content: center;
+      align-items: center;
+      gap: 28px;
+      padding: 24px 24px 80px;
+      z-index: 16;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(18px) scale(0.97);
+      transition: opacity 1.0s ease, transform 1.0s ease;
+    }
+    #revealStage.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    #sideImageWrap {
+      width: 285px;
+      max-width: 40vw;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1.5px solid rgba(255, 194, 217, 0.55);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 22px rgba(255, 42, 133, 0.28);
+      background: rgba(12, 20, 44, 0.7);
+      flex-shrink: 0;
+    }
+    #sideImage {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 68vh;
+      object-fit: cover;
+    }
+
+    #pinkCard {
+      width: 100%;
+      max-width: 500px;
+      max-height: 74vh;
+      overflow-y: auto;
+      padding: 26px 28px;
+      border-radius: 24px;
+      background: linear-gradient(155deg, rgba(255, 110, 199, 0.24), rgba(255, 30, 120, 0.16));
+      backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(255, 166, 201, 0.58);
+      box-shadow:
+        0 0 28px rgba(255, 42, 133, 0.35),
+        inset 0 0 24px rgba(255, 194, 217, 0.16);
+      color: #fff0f7;
+      font-size: clamp(0.98rem, 2.4vw, 1.1rem);
+      line-height: 1.68;
+      letter-spacing: 0.2px;
+      text-align: left;
+      text-shadow: 0 1px 10px rgba(255, 20, 119, 0.35);
+    }
+
+    @media (max-width: 720px) {
+      #revealStage {
+        flex-direction: column;
+        gap: 16px;
+        padding: 18px 16px 76px;
+      }
+      #sideImageWrap {
+        width: 225px;
+        max-width: 72vw;
+      }
+      #sideImage {
+        max-height: 28vh;
+      }
+      #pinkCard {
+        max-height: 42vh;
+        padding: 18px 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="overlay">
+    <h1 id="startTitle">Para Sami</h1>
+    <button id="startBtn" class="btn">Comenzar</button>
+  </div>
+
+  <div id="statusBar">
+    <div id="timeBadge">0:00 / 2:45</div>
+    <button id="audioRetryBtn" type="button" title="Reproducir o pausar canción">▶ Audio</button>
+  </div>
+
+  <div id="openBtnWrap">
+    <button id="openBtn" type="button">Abrir</button>
+  </div>
+
+  <div id="revealStage">
+    <div id="sideImageWrap">
+      <!-- Cambia "imagen.jpg" por el nombre exacto de tu imagen en la carpeta -->
+      <img id="sideImage" src="imagen.jpg" alt="Imagen del lado izquierdo">
+    </div>
+
+    <div id="pinkCard">Deja que suene esta canción mientras ves esto. Antes para mí era solo una rola que escuchaba por mi videojuego favorito, casi como un simple gusto del momento sin darle mayor vuelta, pero desde que llegaste empezó a tener otro sentido que no sabía que podía darle. Es curioso cómo algo que antes asociaba a otra cosa ahora me recuerda a ti y a lo distinto que se siente todo cuando hablamos. Hay algo en esperarte que me hace pensar en esa clase de historias donde no importa cuánto tiempo pase ni lo que haya en el camino: cuando algo vale la pena de verdad, se espera con ganas y sin rendirse. Y al mismo tiempo, contigo siento ese impulso de dar el salto y sostenerlo pase lo que pase, confiando en lo que se construye cuando uno decide quedarse. Puse esta de fondo a propósito para que la escuches con calma, te dejes llevar un rato y veas qué vibra te deja.</div>
+  </div>
+
+  <audio id="bgMusic" preload="auto" loop>
+    <source src="cancion.mp3" type="audio/mpeg">
+  </audio>
+
+  <canvas id="canvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const overlay = document.getElementById('overlay');
+    const startBtn = document.getElementById('startBtn');
+    const bgMusic = document.getElementById('bgMusic');
+    const statusBar = document.getElementById('statusBar');
+    const timeBadge = document.getElementById('timeBadge');
+    const audioRetryBtn = document.getElementById('audioRetryBtn');
+    const openBtnWrap = document.getElementById('openBtnWrap');
+    const openBtn = document.getElementById('openBtn');
+    const revealStage = document.getElementById('revealStage');
+
+    const POINT_COUNT = 55000;
+    const SNOW_COUNT = 160;
+    const SWIRL_COUNT = 42;
+    const GOGH_STAR_COUNT = 28;
+    const AMBIENT_SPARKLE_COUNT = 100;
+    const WAVE_BAR_COUNT = 36;
+
+    const SONG_DURATION_SEC = 165.0;
+
+    const T_NIGHT_END = 12.0;
+    const T_BELLS_END = 24.0;
+    const T_TREE_END = 36.0;
+    const T_GIFT_OPEN_END = 40.0;
+    const T_OPEN_BTN_SHOW = 43.0;
+
+    let width, height, centerX, centerY, unitScale;
+    let snowParticles = [];
+    let swirls = [];
+    let goghStars = [];
+    let ambientSparkles = [];
+
+    let phase = 'idle';
+    let startTimestamp = 0;
+    let pulseAngle = 0;
+    let openBtnShown = false;
+    let cardOpened = false;
+    let heartFade = 1;
+
+    const px = new Float32Array(POINT_COUNT);
+    const py = new Float32Array(POINT_COUNT);
+    const pvx = new Float32Array(POINT_COUNT);
+    const pvy = new Float32Array(POINT_COUNT);
+
+    const nightX = new Float32Array(POINT_COUNT);
+    const nightY = new Float32Array(POINT_COUNT);
+    const nightColor = new Uint8Array(POINT_COUNT);
+
+    const bcX = new Float32Array(POINT_COUNT);
+    const bcY = new Float32Array(POINT_COUNT);
+    const bcColor = new Uint8Array(POINT_COUNT);
+
+    const treeX = new Float32Array(POINT_COUNT);
+    const treeY = new Float32Array(POINT_COUNT);
+    const treeColor = new Uint8Array(POINT_COUNT);
+    const pRole = new Uint8Array(POINT_COUNT);
+
+    const heartX = new Float32Array(POINT_COUNT);
+    const heartY = new Float32Array(POINT_COUNT);
+    const pinkColor = new Uint8Array(POINT_COUNT);
+
+    const pSize = new Float32Array(POINT_COUNT);
+    const pEase = new Float32Array(POINT_COUNT);
+    const pOrbitPhase = new Float32Array(POINT_COUNT);
+
+    const pinkColors = [
+      '#ff1477',
+      '#ff2e88',
+      '#ff4da6',
+      '#ff6ec7',
+      '#ff85b3',
+      '#ffa6c9',
+      '#ffc2d9'
+    ];
+
+    const xmasColors = [
+      '#10b981',
+      '#059669',
+      '#34d399',
+      '#fbbf24',
+      '#ef4444',
+      '#ff6ec7',
+      '#ffffff',
+      '#92400e',
+      '#ff2a85',
+      '#3b82f6'
+    ];
+
+    const pointer = { x: -9999, y: -9999, isTouch: false };
+
+    window.addEventListener('mousemove', e => {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.isTouch = false;
+    });
+
+    function updateTouchPointer(e) {
+      if (e.touches && e.touches.length > 0) {
+        pointer.x = e.touches[0].clientX;
+        pointer.y = e.touches[0].clientY;
+        pointer.isTouch = true;
+      }
+    }
+
+    canvas.addEventListener('touchstart', e => {
+      if (e.cancelable) e.preventDefault();
+      updateTouchPointer(e);
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', e => {
+      if (e.cancelable) e.preventDefault();
+      updateTouchPointer(e);
+    }, { passive: false });
+
+    window.addEventListener('touchend', () => {
+      pointer.x = -9999;
+      pointer.y = -9999;
+      pointer.isTouch = false;
+    });
+
+    window.addEventListener('touchcancel', () => {
+      pointer.x = -9999;
+      pointer.y = -9999;
+      pointer.isTouch = false;
+    });
+
+    function formatTime(sec) {
+      if (!Number.isFinite(sec) || sec < 0) sec = 0;
+      const clamped = Math.min(sec, SONG_DURATION_SEC);
+      const m = Math.floor(clamped / 60);
+      const s = Math.floor(clamped % 60);
+      return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    function getHeartCoordinates(t) {
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      return { x, y };
+    }
+
+    function fillNightPoint(i) {
+      const ratio = i / POINT_COUNT;
+
+      if (ratio < 0.12) {
+        const a = Math.random() * Math.PI * 2;
+        const r = Math.sqrt(Math.random()) * 3.3;
+        nightX[i] = 11.5 + Math.cos(a) * r;
+        nightY[i] = -9.5 + Math.sin(a) * r;
+        nightColor[i] = r < 1.9 ? 6 : 3;
+        return;
+      }
+
+      if (ratio < 0.24) {
+        const h = Math.random();
+        const sway = Math.sin(h * Math.PI * 2.2) * 1.2;
+        const maxW = Math.sin(h * Math.PI * 0.88) * 2.5;
+        nightX[i] = -13.5 + sway + (Math.random() * 2 - 1) * maxW;
+        nightY[i] = -12.0 + h * 24.5;
+        nightColor[i] = Math.random() < 0.78 ? 1 : 0;
+        return;
+      }
+
+      if (ratio < 0.38) {
+        const x = (Math.random() * 2 - 1) * 18.5;
+        const hillWave = Math.sin(x * 0.22 + 0.6) * 1.8 + Math.cos(x * 0.42) * 0.9;
+        nightX[i] = x;
+        nightY[i] = 9.2 + hillWave + Math.random() * 4.2;
+        nightColor[i] = Math.random() < 0.65 ? 9 : 1;
+        return;
+      }
+
+      if (ratio < 0.76) {
+        const vortexCenters = [
+          { cx: -3.5, cy: -8.2, rx: 6.2, ry: 3.6 },
+          { cx: 5.2, cy: -4.2, rx: 5.5, ry: 3.2 },
+          { cx: -5.2, cy: 1.2, rx: 5.8, ry: 2.8 },
+          { cx: 11.8, cy: 2.8, rx: 4.8, ry: 2.8 }
+        ];
+        const vc = vortexCenters[i % vortexCenters.length];
+        const turns = 1.6 + Math.random() * 1.5;
+        const theta = Math.random() * Math.PI * 2 * turns;
+        const spiralR = 0.35 + (theta / (Math.PI * 2 * turns)) * 0.88;
+        nightX[i] = vc.cx + Math.cos(theta) * vc.rx * spiralR;
+        nightY[i] = vc.cy + Math.sin(theta) * vc.ry * spiralR;
+        nightColor[i] = Math.random() < 0.65 ? 9 : 6;
+        return;
+      }
+
+      const starSpots = [
+        { x: -16.5, y: -6.5, s: 1.5 },
+        { x: -8.2, y: -11.2, s: 1.6 },
+        { x: 2.5, y: -11.5, s: 1.7 },
+        { x: 16.5, y: -5.5, s: 1.6 },
+        { x: 4.2, y: -0.5, s: 1.8 },
+        { x: -1.8, y: 5.2, s: 1.6 },
+        { x: 11.5, y: 6.5, s: 1.7 },
+        { x: -8.5, y: 6.8, s: 1.5 },
+        { x: 16.2, y: 8.8, s: 1.5 }
+      ];
+      const st = starSpots[i % starSpots.length];
+      const ang = Math.random() * Math.PI * 2;
+      const rad = Math.sqrt(Math.random()) * st.s;
+      nightX[i] = st.x + Math.cos(ang) * rad;
+      nightY[i] = st.y + Math.sin(ang) * rad;
+      nightColor[i] = rad < st.s * 0.45 ? 6 : 3;
+    }
+
+    function fillBellsAndCandyPoint(i) {
+      const ratio = i / POINT_COUNT;
+
+      if (ratio < 0.36) {
+        const isLeftBell = Math.random() < 0.5;
+        const bx = isLeftBell ? -10.8 : -4.2;
+        const by = isLeftBell ? -1.4 : 0.4;
+
+        if (Math.random() < 0.15) {
+          const side = Math.random() < 0.5 ? -1 : 1;
+          const t = Math.random() * Math.PI * 2;
+          bcX[i] = -7.5 + side * (1.3 + Math.cos(t) * 1.2);
+          bcY[i] = -5.8 + Math.sin(t) * 1.0;
+          bcColor[i] = 4;
+          return;
+        }
+
+        const h = Math.random();
+        const y = by - 3.9 + h * 7.8;
+        const halfW = 0.75 + Math.pow(h, 1.35) * 3.3;
+        const x = bx + (Math.random() * 2 - 1) * halfW;
+
+        if (h > 0.88 && Math.abs(x - bx) < 0.55) {
+          bcX[i] = bx + (Math.random() - 0.5) * 0.6;
+          bcY[i] = by + 4.2;
+          bcColor[i] = 4;
+          return;
+        }
+        bcX[i] = x;
+        bcY[i] = y;
+        bcColor[i] = Math.random() < 0.16 ? 6 : 3;
+        return;
+      }
+
+      if (ratio < 0.68) {
+        const caneOriginX = 8.4;
+        const caneOriginY = 6.4;
+        const straightLen = 9.2;
+
+        if (Math.random() < 0.62) {
+          const y = caneOriginY - Math.random() * straightLen;
+          const x = caneOriginX + (Math.random() * 2 - 1) * 1.25;
+          const stripe = Math.floor((y + 12) / 1.5) % 2 === 0;
+          bcX[i] = x;
+          bcY[i] = y;
+          bcColor[i] = stripe ? 4 : 6;
+        } else {
+          const arcCenterX = caneOriginX - 2.4;
+          const arcCenterY = caneOriginY - straightLen;
+          const radius = 2.4 + (Math.random() - 0.5) * 2.2;
+          const theta = Math.random() * Math.PI;
+          bcX[i] = arcCenterX + Math.cos(theta) * radius;
+          bcY[i] = arcCenterY - Math.sin(theta) * radius;
+          const stripe = Math.floor(theta / (Math.PI / 5)) % 2 === 0;
+          bcColor[i] = stripe ? 4 : 6;
+        }
+        return;
+      }
+
+      const ornaments = [
+        { x: -16.5, y: -8.5, r: 1.5, c: 4 },
+        { x: -15.0, y: 7.5, r: 1.4, c: 5 },
+        { x: 16.5, y: -8.0, r: 1.6, c: 3 },
+        { x: 16.0, y: 8.5, r: 1.5, c: 4 },
+        { x: 0.5, y: -10.8, r: 1.3, c: 6 },
+        { x: -1.2, y: 9.8, r: 1.4, c: 3 },
+        { x: 14.5, y: -1.5, r: 1.2, c: 5 },
+        { x: -14.8, y: 0.5, r: 1.2, c: 6 }
+      ];
+      const or = ornaments[i % ornaments.length];
+      const a = Math.random() * Math.PI * 2;
+      const rad = Math.sqrt(Math.random()) * or.r;
+      bcX[i] = or.x + Math.cos(a) * rad;
+      bcY[i] = or.y + Math.sin(a) * rad;
+      bcColor[i] = or.c;
+    }
+
+    function fillTreePoint(i) {
+      const ratio = i / POINT_COUNT;
+      pRole[i] = 0;
+
+      if (ratio < 0.03) {
+        const angle = Math.random() * Math.PI * 2;
+        const r = Math.random() * 1.45;
+        const spike = 1 + 0.55 * Math.cos(angle * 5);
+        treeX[i] = Math.cos(angle) * r * spike;
+        treeY[i] = -14.8 + Math.sin(angle) * r * spike;
+        treeColor[i] = 3;
+        return;
+      }
+
+      if (ratio < 0.61) {
+        const hNorm = Math.pow(Math.random(), 0.72);
+        const y = -13.4 + hNorm * 21.8;
+        const tierWave = 1 + 0.14 * Math.sin(hNorm * Math.PI * 7);
+        const maxHalfWidth = hNorm * 11.8 * tierWave;
+        treeX[i] = (Math.random() * 2 - 1) * maxHalfWidth;
+        treeY[i] = y;
+
+        const ornamentRoll = Math.random();
+        let c = Math.floor(Math.random() * 3);
+        if (ornamentRoll > 0.83) {
+          const ornaments = [3, 4, 5, 6];
+          c = ornaments[Math.floor(Math.random() * ornaments.length)];
+        }
+        treeColor[i] = c;
+        return;
+      }
+
+      if (ratio < 0.66) {
+        treeX[i] = (Math.random() * 2 - 1) * 1.85;
+        treeY[i] = 8.4 + Math.random() * 3.7;
+        treeColor[i] = 7;
+        return;
+      }
+
+      if (ratio < 0.72) {
+        const x = -8.6 + (Math.random() * 2 - 1) * 2.3;
+        const y = 10.1 + (Math.random() * 2 - 1) * 2.1;
+        const isRibbon = Math.abs(x + 8.6) < 0.36 || Math.abs(y - 10.1) < 0.36;
+        treeX[i] = x;
+        treeY[i] = y;
+        treeColor[i] = isRibbon ? 3 : 4;
+        return;
+      }
+
+      if (ratio < 0.78) {
+        const x = 8.6 + (Math.random() * 2 - 1) * 2.3;
+        const y = 10.1 + (Math.random() * 2 - 1) * 2.1;
+        const isRibbon = Math.abs(x - 8.6) < 0.36 || Math.abs(y - 10.1) < 0.36;
+        treeX[i] = x;
+        treeY[i] = y;
+        treeColor[i] = isRibbon ? 6 : 9;
+        return;
+      }
+
+      if (ratio < 0.88) {
+        const isLid = Math.random() < 0.28;
+        if (isLid) {
+          const x = (Math.random() * 2 - 1) * 3.15;
+          treeX[i] = x;
+          treeY[i] = 7.5 + (Math.random() * 2 - 1) * 0.55;
+          treeColor[i] = Math.abs(x) < 0.45 ? 3 : 8;
+          pRole[i] = 1;
+        } else {
+          const x = (Math.random() * 2 - 1) * 2.85;
+          const y = 10.2 + (Math.random() * 2 - 1) * 2.2;
+          treeX[i] = x;
+          treeY[i] = y;
+          treeColor[i] = (Math.abs(x) < 0.45 || Math.abs(y - 10.2) < 0.4) ? 3 : 8;
+          pRole[i] = 2;
+        }
+        return;
+      }
+
+      if (Math.random() < 0.55) {
+        treeX[i] = (Math.random() * 2 - 1) * 19.0;
+        treeY[i] = 12.2 + Math.random() * 2.0;
+        treeColor[i] = 6;
+      } else {
+        const side = Math.random() < 0.5 ? -1 : 1;
+        treeX[i] = side * (12.5 + Math.random() * 6.5);
+        treeY[i] = -11.0 + Math.random() * 20.0;
+        const paletteSide = [3, 4, 5, 6];
+        treeColor[i] = paletteSide[i % paletteSide.length];
+      }
+    }
+
+    async function playSongFromStart() {
+      try {
+        bgMusic.currentTime = 0;
+        await bgMusic.play();
+        audioRetryBtn.textContent = '🔊 Sonando';
+      } catch (err) {
+        audioRetryBtn.textContent = '▶ Toca para oír';
+      }
+    }
+
+    audioRetryBtn.addEventListener('click', async () => {
+      if (bgMusic.paused) {
+        try {
+          await bgMusic.play();
+          audioRetryBtn.textContent = '🔊 Sonando';
+        } catch (err) {
+          audioRetryBtn.textContent = '▶ Reintentar';
+        }
+      } else {
+        bgMusic.pause();
+        audioRetryBtn.textContent = '▶ Pausado';
+      }
+    });
+
+    function onOpenAction() {
+      if (cardOpened) return;
+      cardOpened = true;
+
+      openBtnWrap.classList.remove('visible');
+      openBtnWrap.classList.add('hidden');
+      revealStage.classList.add('visible');
+
+      for (let i = 0; i < POINT_COUNT; i++) {
+        const dx = px[i] - centerX;
+        const dy = py[i] - centerY;
+        const dist = Math.hypot(dx, dy) || 1;
+        pvx[i] += (dx / dist) * (2.2 + Math.random() * 3.5);
+        pvy[i] += (dy / dist) * (2.2 + Math.random() * 3.5);
+      }
+    }
+
+    openBtn.addEventListener('click', () => {
+      onOpenAction();
+    });
+
+    function launchPointsFromGift() {
+      for (let i = 0; i < POINT_COUNT; i++) {
+        px[i] = centerX + (Math.random() - 0.5) * unitScale * 4.5;
+        py[i] = centerY + unitScale * 9.5;
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
+        const speed = 7 + Math.random() * 16;
+        pvx[i] = Math.cos(angle) * speed;
+        pvy[i] = Math.sin(angle) * speed - 4;
+      }
+    }
+
+    function roamAcrossScreen(now, intensity = 1) {
+      const t = now * 0.0018;
+      for (let i = 0; i < POINT_COUNT; i++) {
+        const ph = pOrbitPhase[i];
+        const targetX = centerX + Math.cos(t + ph) * (width * 0.44);
+        const targetY = centerY + Math.sin(t * 1.25 + ph * 1.3) * (height * 0.42);
+
+        const dx = targetX - px[i];
+        const dy = targetY - py[i];
+        pvx[i] = (pvx[i] + dx * 0.014 * intensity) * 0.9;
+        pvy[i] = (pvy[i] + dy * 0.014 * intensity) * 0.9;
+        px[i] += pvx[i];
+        py[i] += pvy[i];
+      }
+    }
+
+    function updatePointsToTarget(txArr, tyArr, stiffness, offsetX = 0, shakeX = 0, liftLid = 0, dissolveRatio = 0, now = 0) {
+      if (dissolveRatio > 0) {
+        roamAcrossScreen(now, dissolveRatio);
+        return;
+      }
+
+      for (let i = 0; i < POINT_COUNT; i++) {
+        let tx = centerX + (txArr[i] + offsetX) * unitScale;
+        let ty = centerY + tyArr[i] * unitScale;
+
+        if (liftLid > 0) {
+          if (pRole[i] === 1) {
+            ty -= liftLid * unitScale * 6.5;
+            tx += Math.sin(liftLid * 4) * unitScale * 1.8;
+          } else if (pRole[i] === 2) {
+            tx += shakeX;
+          }
+        }
+
+        const dx = tx - px[i];
+        const dy = ty - py[i];
+        const factor = pEase[i] * stiffness;
+        pvx[i] = (pvx[i] + dx * factor) * 0.82;
+        pvy[i] = (pvy[i] + dy * factor) * 0.82;
+        px[i] += pvx[i];
+        py[i] += pvy[i];
+      }
+    }
+
+    function updatePointsToHeart(currentScale, beatAmount) {
+      if (cardOpened) {
+        for (let i = 0; i < POINT_COUNT; i++) {
+          pvx[i] *= 0.94;
+          pvy[i] = pvy[i] * 0.94 - 0.04;
+          px[i] += pvx[i];
+          py[i] += pvy[i];
+        }
+        return;
+      }
+
+      const repelRadius = pointer.isTouch ? 45 : 35;
+      const repelRadiusSq = repelRadius * repelRadius;
+      const hasPointer = pointer.x > -5000;
+
+      for (let i = 0; i < POINT_COUNT; i++) {
+        const tx = centerX + heartX[i] * currentScale;
+        const ty = centerY + heartY[i] * currentScale;
+
+        const dx = tx - px[i];
+        const dy = ty - py[i];
+        const factor = pEase[i] * 0.25;
+        let vx = pvx[i] + dx * factor;
+        let vy = pvy[i] + dy * factor;
+
+        if (hasPointer) {
+          const pdx = px[i] - pointer.x;
+          const pdy = py[i] - pointer.y;
+          const distSq = pdx * pdx + pdy * pdy;
+          if (distSq > 0.0001 && distSq < repelRadiusSq) {
+            const dist = Math.sqrt(distSq);
+            const force = ((repelRadius - dist) / repelRadius) * 4.2;
+            vx += (pdx / dist) * force;
+            vy += (pdy / dist) * force;
+          }
+        }
+
+        vx *= 0.85;
+        vy *= 0.85;
+        pvx[i] = vx;
+        pvy[i] = vy;
+        px[i] += vx;
+        py[i] += vy;
+        pSize[i] = 1.45 + beatAmount * 1.4;
+      }
+    }
+
+    function drawPointsFast(palette, colorArr, alpha = 1, extraSize = 0) {
+      if (alpha <= 0.005) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      for (let c = 0; c < palette.length; c++) {
+        ctx.fillStyle = palette[c];
+        for (let i = 0; i < POINT_COUNT; i++) {
+          if (colorArr[i] === c) {
+            const sz = pSize[i] + extraSize;
+            ctx.fillRect(px[i] - sz * 0.5, py[i] - sz * 0.5, sz, sz);
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawAudioWaveVisualizer(now, beatAmount, alpha) {
+      if (alpha <= 0.01) return;
+      const t = now * 0.004;
+      const totalWidth = Math.min(width * 0.72, 460);
+      const barWidth = Math.max(3, (totalWidth / WAVE_BAR_COUNT) * 0.55);
+      const step = totalWidth / WAVE_BAR_COUNT;
+      const startX = centerX - totalWidth * 0.5;
+      const baseY = height * 0.91;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      for (let i = 0; i < WAVE_BAR_COUNT; i++) {
+        const symDist = Math.abs(i - (WAVE_BAR_COUNT - 1) * 0.5) / ((WAVE_BAR_COUNT - 1) * 0.5);
+        const envelope = 1 - symDist * 0.55;
+        const wave = 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(t + i * 0.42)) + beatAmount * 1.8;
+        const barHeight = Math.max(5, Math.min(44, wave * 34 * envelope));
+
+        const x = startX + i * step + (step - barWidth) * 0.5;
+        const y = baseY - barHeight * 0.5;
+
+        ctx.fillStyle = pinkColors[i % pinkColors.length];
+        ctx.beginPath();
+        ctx.roundRect(x, y, barWidth, barHeight, barWidth * 0.5);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function initVanGoghBackdrop() {
+      swirls = [];
+      for (let i = 0; i < SWIRL_COUNT; i++) {
+        swirls.push({
+          x: Math.random() * width,
+          y: Math.random() * height * 0.88,
+          radius: 18 + Math.random() * 36,
+          arcSpan: 1.2 + Math.random() * 1.9,
+          phase: Math.random() * Math.PI * 2,
+          speed: (0.006 + Math.random() * 0.012) * (Math.random() < 0.5 ? 1 : -1),
+          tone: i % 3
+        });
+      }
+
+      goghStars = [];
+      for (let i = 0; i < GOGH_STAR_COUNT; i++) {
+        goghStars.push({
+          x: Math.random() * width,
+          y: Math.random() * height * 0.84,
+          coreR: 1.8 + Math.random() * 2.5,
+          haloR: 13 + Math.random() * 19,
+          pulseOffset: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function initAmbientSparkles() {
+      ambientSparkles = [];
+      for (let i = 0; i < AMBIENT_SPARKLE_COUNT; i++) {
+        ambientSparkles.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 2.0 + 0.7,
+          vx: (Math.random() - 0.5) * 0.5,
+          vy: -0.25 - Math.random() * 0.65,
+          color: pinkColors[i % pinkColors.length],
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function initSnow() {
+      snowParticles = [];
+      for (let i = 0; i < SNOW_COUNT; i++) {
+        snowParticles.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 1.6 + 0.5,
+          speedY: Math.random() * 0.85 + 0.35,
+          drift: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function updateViewportMetrics() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      centerX = width / 2;
+      centerY = height / 2 - 22;
+      unitScale = Math.min(width / 32, height / 30);
+    }
+
+    function init() {
+      updateViewportMetrics();
+      initVanGoghBackdrop();
+      initAmbientSparkles();
+      initSnow();
+
+      for (let i = 0; i < POINT_COUNT; i++) {
+        px[i] = Math.random() * width;
+        py[i] = Math.random() * height;
+        pvx[i] = 0;
+        pvy[i] = 0;
+
+        fillNightPoint(i);
+        fillBellsAndCandyPoint(i);
+        fillTreePoint(i);
+
+        const t = Math.random() * Math.PI * 2;
+        const fillFactor = Math.sqrt(Math.random());
+        const raw = getHeartCoordinates(t);
+        heartX[i] = raw.x * fillFactor;
+        heartY[i] = raw.y * fillFactor;
+        pinkColor[i] = Math.floor(Math.random() * pinkColors.length);
+
+        pSize[i] = 1.45;
+        pEase[i] = 0.018 + Math.random() * 0.025;
+        pOrbitPhase[i] = Math.random() * Math.PI * 2;
+      }
+    }
+
+    window.addEventListener('resize', () => {
+      updateViewportMetrics();
+      initVanGoghBackdrop();
+      initAmbientSparkles();
+    });
+
+    startBtn.addEventListener('click', async () => {
+      phase = 'night';
+      startTimestamp = performance.now();
+      openBtnShown = false;
+      cardOpened = false;
+      heartFade = 1;
+      openBtnWrap.classList.remove('visible', 'hidden');
+      revealStage.classList.remove('visible');
+      statusBar.classList.add('visible');
+
+      overlay.style.opacity = '0';
+      setTimeout(() => {
+        overlay.style.display = 'none';
+      }, 700);
+
+      await playSongFromStart();
+    });
+
+    function drawVanGoghBackdrop(now, visibility = 1) {
+      const t = now * 0.001;
+
+      const bgGrad = ctx.createRadialGradient(
+        width * 0.72, height * 0.2, 20,
+        centerX, centerY, Math.max(width, height) * 0.95
+      );
+      bgGrad.addColorStop(0, `rgba(28, 78, 168, ${0.28 * visibility})`);
+      bgGrad.addColorStop(0.55, `rgba(13, 35, 92, ${0.18 * visibility})`);
+      bgGrad.addColorStop(1, 'rgba(6, 11, 28, 0)');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      const swirlPalette = [
+        `rgba(56, 140, 235, ${0.23 * visibility})`,
+        `rgba(96, 175, 255, ${0.19 * visibility})`,
+        `rgba(30, 102, 204, ${0.25 * visibility})`
+      ];
+
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < swirls.length; i++) {
+        const sw = swirls[i];
+        sw.phase += sw.speed;
+        ctx.strokeStyle = swirlPalette[sw.tone];
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.radius, sw.phase, sw.phase + sw.arcSpan);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(
+          sw.x + Math.cos(sw.phase) * 3,
+          sw.y + Math.sin(sw.phase) * 3,
+          sw.radius * 0.58,
+          sw.phase + 0.6,
+          sw.phase + sw.arcSpan * 0.85
+        );
+        ctx.stroke();
+      }
+
+      for (let i = 0; i < goghStars.length; i++) {
+        const gs = goghStars[i];
+        const pulse = 0.75 + 0.25 * Math.sin(t * 2.4 + gs.pulseOffset);
+        const halo = ctx.createRadialGradient(gs.x, gs.y, 0.5, gs.x, gs.y, gs.haloR * pulse);
+        halo.addColorStop(0, `rgba(255, 246, 175, ${0.65 * visibility})`);
+        halo.addColorStop(0.35, `rgba(251, 191, 36, ${0.25 * visibility})`);
+        halo.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(gs.x, gs.y, gs.haloR * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = `rgba(255, 250, 210, ${0.9 * visibility})`;
+        ctx.beginPath();
+        ctx.arc(gs.x, gs.y, gs.coreR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawAmbientSparkles(now, beatAmount = 0) {
+      const t = now * 0.002;
+      for (let i = 0; i < ambientSparkles.length; i++) {
+        const sp = ambientSparkles[i];
+        sp.x += sp.vx + Math.sin(t + sp.phase) * 0.35;
+        sp.y += sp.vy - beatAmount * 1.2;
+
+        if (sp.y < -10) {
+          sp.y = height + 10;
+          sp.x = Math.random() * width;
+        }
+        if (sp.x < -10) sp.x = width + 10;
+        if (sp.x > width + 10) sp.x = -10;
+
+        const alpha = 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2 + sp.phase));
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.r + beatAmount * 1.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawSnow() {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
+      ctx.beginPath();
+      for (let i = 0; i < snowParticles.length; i++) {
+        const s = snowParticles[i];
+        s.y += s.speedY;
+        s.drift += 0.015;
+        s.x += Math.sin(s.drift) * 0.35;
+        if (s.y > height) {
+          s.y = -5;
+          s.x = Math.random() * width;
+        }
+        ctx.moveTo(s.x + s.r, s.y);
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      }
+      ctx.fill();
+    }
+
+    function getTimelineElapsedSec(now) {
+      const wallElapsed = (now - startTimestamp) / 1000;
+      if (!bgMusic.paused && bgMusic.currentTime > 0) {
+        if (Number.isFinite(bgMusic.duration) && bgMusic.duration > 10) {
+          return (bgMusic.currentTime / bgMusic.duration) * SONG_DURATION_SEC;
+        }
+        return bgMusic.currentTime;
+      }
+      return wallElapsed;
+    }
+
+    function animate(now) {
+      ctx.fillStyle = 'rgba(6, 11, 28, 0.28)';
+      ctx.fillRect(0, 0, width, height);
+
+      if (phase === 'idle') {
+        drawVanGoghBackdrop(now, 0.1);
+        const t = now * 0.001;
+        for (let i = 0; i < POINT_COUNT; i++) {
+          px[i] += Math.sin(t + i) * 0.22;
+          py[i] += Math.cos(t + i) * 0.22;
+        }
+        drawPointsFast(xmasColors, nightColor, 0.14, 0);
+      } else {
+        const elapsed = getTimelineElapsedSec(now);
+        timeBadge.textContent = `${formatTime(elapsed)} / 2:45`;
+
+        const skyReveal = Math.min(elapsed / 1.5, 1);
+
+        drawVanGoghBackdrop(now, skyReveal);
+        drawSnow();
+
+        if (elapsed >= T_GIFT_OPEN_END) {
+          if (phase !== 'heart') {
+            phase = 'heart';
+            launchPointsFromGift();
+          }
+        } else if (elapsed >= T_TREE_END) {
+          phase = 'giftOpen';
+        } else if (elapsed >= T_BELLS_END) {
+          phase = 'tree';
+        } else if (elapsed >= T_NIGHT_END) {
+          phase = 'bellsAndCandy';
+        } else {
+          phase = 'night';
+        }
+
+        if (phase === 'night') {
+          const dissolve = elapsed > T_NIGHT_END - 2.5 ? (elapsed - (T_NIGHT_END - 2.5)) / 2.5 : 0;
+          updatePointsToTarget(nightX, nightY, 0.24, 0, 0, 0, dissolve, now);
+          drawPointsFast(xmasColors, nightColor, skyReveal, 0);
+        } else if (phase === 'bellsAndCandy') {
+          const dissolve = elapsed > T_BELLS_END - 2.5 ? (elapsed - (T_BELLS_END - 2.5)) / 2.5 : 0;
+          const swingOffset = dissolve > 0 ? 0 : Math.sin(elapsed * 3.5) * 0.32;
+          updatePointsToTarget(bcX, bcY, 0.26, swingOffset, 0, 0, dissolve, now);
+          drawPointsFast(xmasColors, bcColor, 1, 0);
+        } else if (phase === 'tree' || phase === 'giftOpen') {
+          let liftLid = 0;
+          let shakeX = 0;
+          const dissolve = elapsed > T_TREE_END - 2.5 && elapsed < T_TREE_END
+            ? (elapsed - (T_TREE_END - 2.5)) / 2.5
+            : 0;
+
+          if (phase === 'giftOpen') {
+            liftLid = Math.min((elapsed - T_TREE_END) / (T_GIFT_OPEN_END - T_TREE_END), 1);
+            shakeX = Math.sin(elapsed * 45) * 3.5;
+
+            const giftX = centerX;
+            const giftY = centerY + unitScale * 9.5;
+            const grad = ctx.createRadialGradient(giftX, giftY, 2, giftX, giftY, unitScale * 9 * liftLid);
+            grad.addColorStop(0, `rgba(255, 133, 179, ${0.85 * liftLid})`);
+            grad.addColorStop(1, 'rgba(255, 42, 133, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(giftX, giftY, unitScale * 9 * liftLid, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          updatePointsToTarget(treeX, treeY, 0.28, 0, shakeX, liftLid, dissolve, now);
+          drawPointsFast(xmasColors, treeColor, 1, 0);
+        } else if (phase === 'heart') {
+          if (!openBtnShown && !cardOpened && elapsed >= T_OPEN_BTN_SHOW) {
+            openBtnShown = true;
+            openBtnWrap.classList.add('visible');
+          }
+
+          if (cardOpened && heartFade > 0) {
+            heartFade = Math.max(0, heartFade - 0.012);
+          }
+
+          pulseAngle += 0.065;
+          const beatAmount = Math.pow(Math.max(0, Math.sin(pulseAngle)), 4) * 0.14;
+          const currentScale = unitScale + beatAmount * unitScale;
+
+          drawAmbientSparkles(now, beatAmount);
+
+          if (heartFade > 0.005) {
+            const glowRadius = currentScale * 24;
+            const gradient = ctx.createRadialGradient(
+              centerX, centerY, currentScale * 2,
+              centerX, centerY, glowRadius
+            );
+            gradient.addColorStop(0, `rgba(255, 30, 120, ${(0.16 + beatAmount * 0.4) * heartFade})`);
+            gradient.addColorStop(1, 'rgba(255, 30, 120, 0)');
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, glowRadius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          updatePointsToHeart(currentScale, beatAmount);
+          drawPointsFast(pinkColors, pinkColor, heartFade, beatAmount * 2.5);
+          drawAudioWaveVisualizer(now, beatAmount, openBtnShown || cardOpened ? 0.9 : 0);
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    init();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
